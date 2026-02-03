@@ -1,0 +1,68 @@
+name: 🔄 Scheduled Regression Tests
+
+on:
+  schedule:
+    # Chạy tests mỗi tuần vào thứ 2 lúc 7:00 AM giờ Việt Nam (00:00 UTC)
+    - cron: '0 0 * * 1'
+  workflow_dispatch: # Cho phép chạy manual
+
+env:
+  NODE_VERSION: '18'
+
+jobs:
+  regression-tests:
+    name: 🕕 Regression Test Run
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 📥 Install dependencies
+        run: npm ci
+
+      - name: 🌐 Setup Chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: latest
+
+      - name: 🧪 Run Full Regression Tests
+        run: npm run test:ci
+        env:
+          CI: true
+          BROWSER: chrome
+          HEADLESS: true
+
+      - name: 📊 Generate Allure Report
+        if: always()
+        run: npm run allure:generate
+
+      - name: 📤 Upload Allure Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scheduled-test-results-${{ github.run_number }}
+          path: allure-results/
+          retention-days: 14
+
+      - name: 📸 Upload Screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scheduled-screenshots-${{ github.run_number }}
+          path: screenshots/
+          retention-days: 7
+
+      - name: 📢 Notify Results
+        if: always()
+        run: |
+          if [[ "${{ job.status }}" == "success" ]]; then
+            echo "✅ Scheduled regression tests completed successfully!"
+          else
+            echo "❌ Scheduled regression tests failed. Check the logs for details."
+          fi

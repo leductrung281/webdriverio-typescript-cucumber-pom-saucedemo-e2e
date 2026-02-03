@@ -1,0 +1,64 @@
+{
+  "validUsers": [
+    {
+      "username": "standard_user",
+      "password": "secret_sauce",
+      "expectedResult": "success",
+      "description": "Standard user with valid credentials"
+    },
+    {
+      "username": "performance_glitch_user",
+      "password": "secret_sauce",
+      "expectedResult": "success",
+      "description": "Performance glitch user with valid credentials"
+    }
+  ],
+  "invalidUsers": [
+    {
+      "username": "invalid_user",
+      "password": "wrong_password",
+      "expectedResult": "error",
+      "expectedErrorMessage": "Epic sadface: Username and password do not match any user in this service",
+      "description": "Invalid username and password"
+    },
+    {
+      "username": "standard_user",
+      "password": "wrong_password",
+      "expectedResult": "error",
+      "expectedErrorMessage": "Epic sadface: Username and password do not match any user in this service",
+      "description": "Valid username with wrong password"
+    }
+  ],
+  "lockedUsers": [
+    {
+      "username": "locked_out_user",
+      "password": "secret_sauce",
+      "expectedResult": "error",
+      "expectedErrorMessage": "Epic sadface: Sorry, this user has been locked out.",
+      "description": "Locked out user"
+    }
+  ],
+  "emptyFields": [
+    {
+      "username": "",
+      "password": "secret_sauce",
+      "expectedResult": "error",
+      "expectedErrorMessage": "Epic sadface: Username is required",
+      "description": "Empty username"
+    },
+    {
+      "username": "standard_user",
+      "password": "",
+      "expectedResult": "error",
+      "expectedErrorMessage": "Epic sadface: Password is required",
+      "description": "Empty password"
+    },
+    {
+      "username": "",
+      "password": "",
+      "expectedResult": "error",
+      "expectedErrorMessage": "Epic sadface: Username is required",
+      "description": "Both username and password empty"
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+username,password,expectedResult,expectedErrorMessage,description
+standard_user,secret_sauce,success,,Standard user with valid credentials
+performance_glitch_user,secret_sauce,success,,Performance glitch user with valid credentials
+invalid_user,wrong_password,error,Epic sadface: Username and password do not match any user in this service,Invalid username and password
+standard_user,wrong_password,error,Epic sadface: Username and password do not match any user in this service,Valid username with wrong password
+locked_out_user,secret_sauce,error,Epic sadface: Sorry, this user has been locked out.,Locked out user
+,secret_sauce,error,Epic sadface: Username is required,Empty username
+standard_user,,error,Epic sadface: Password is required,Empty password
+,,error,Epic sadface: Username is required,Both username and password empty

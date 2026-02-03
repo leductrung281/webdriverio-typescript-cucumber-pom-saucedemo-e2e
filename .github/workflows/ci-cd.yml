@@ -1,0 +1,230 @@
+name: 🚀 WebdriverIO Automation Tests CI/CD
+
+on:
+  push:
+    branches: [ main, develop, feat/* ]
+  schedule:
+    # Chạy tests mỗi tuần vào thứ 2 lúc 7:00 AM giờ Việt Nam (00:00 UTC)
+    - cron: '0 0 * * 1'
+
+env:
+  NODE_VERSION: '18'
+  CHROME_VERSION: 'latest'
+
+jobs:
+  # Job 1: TypeScript Type Checking
+  type-check:
+    name: 🔍 TypeScript Type Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 📥 Install dependencies
+        run: npm ci
+
+      - name: 🔍 TypeScript type check
+        run: npm run type-check
+
+  # Job 2: Smoke Tests (Critical functionality)
+  smoke-tests:
+    name: 🧪 Smoke Tests
+    runs-on: ubuntu-latest
+    needs: type-check
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 📥 Install dependencies
+        run: npm ci
+
+      - name: 🌐 Setup Chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+
+      - name: 🧪 Run Smoke Tests
+        run: npm run test:ci:smoke
+        env:
+          CI: true
+          HEADLESS: true
+          BROWSER: chrome
+
+      - name: 📊 Generate Allure Report
+        if: always()
+        run: npm run allure:generate
+
+      - name: 📤 Upload Allure Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-smoke
+          path: allure-results/
+          retention-days: 30
+
+      - name: 📸 Upload Screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-smoke
+          path: screenshots/
+          retention-days: 7
+
+  # Job 3: Full Test Suite
+  full-tests:
+    name: 🧪 Full Test Suite
+    runs-on: ubuntu-latest
+    needs: smoke-tests
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 📥 Install dependencies
+        run: npm ci
+
+      - name: 🌐 Setup Chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+
+      - name: 🧪 Run All Tests
+        run: npm run test:ci
+        env:
+          CI: true
+          HEADLESS: true
+          BROWSER: chrome
+
+      - name: 📊 Generate Allure Report
+        if: always()
+        run: npm run allure:generate
+
+      - name: 📤 Upload Allure Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-full
+          path: allure-results/
+          retention-days: 30
+
+      - name: 📸 Upload Screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-full
+          path: screenshots/
+          retention-days: 7
+
+  # Job 4: Data-driven Tests
+  data-driven-tests:
+    name: 📊 Data-driven Tests
+    runs-on: ubuntu-latest
+    needs: smoke-tests
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 📥 Install dependencies
+        run: npm ci
+
+      - name: 🌐 Setup Chrome
+        uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-version: ${{ env.CHROME_VERSION }}
+
+      - name: 📊 Run Data-driven Tests
+        run: npm run test:ci:data-driven
+        env:
+          CI: true
+          HEADLESS: true
+          BROWSER: chrome
+
+      - name: 📊 Generate Allure Report
+        if: always()
+        run: npm run allure:generate
+
+      - name: 📤 Upload Allure Results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results-data-driven
+          path: allure-results/
+          retention-days: 30
+
+  # Job 5: Deploy Allure Report
+  deploy-report:
+    name: 📊 Deploy Allure Report
+    runs-on: ubuntu-latest
+    needs: [full-tests, data-driven-tests]
+    if: always() && github.ref == 'refs/heads/main'
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 📥 Install dependencies
+        run: npm ci
+
+      - name: 📥 Download Allure Results
+        uses: actions/download-artifact@v4
+        with:
+          name: allure-results-full
+          path: allure-results/
+
+      - name: 📊 Generate Combined Allure Report
+        run: npm run allure:generate
+
+      - name: 🚀 Deploy to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./allure-report
+          destination_dir: allure-report
+
+  # Job 6: Notification
+  notify:
+    name: 📢 Notification
+    runs-on: ubuntu-latest
+    needs: [full-tests, data-driven-tests]
+    if: always()
+    steps:
+      - name: 📢 Test Results Summary
+        run: |
+          echo "🧪 Test Results Summary:"
+          echo "Smoke Tests: ${{ needs.smoke-tests.result }}"
+          echo "Full Tests: ${{ needs.full-tests.result }}"
+          echo "Data-driven Tests: ${{ needs.data-driven-tests.result }}"
+          
+          if [[ "${{ needs.full-tests.result }}" == "success" && "${{ needs.data-driven-tests.result }}" == "success" ]]; then
+            echo "✅ All tests passed successfully!"
+          else
+            echo "❌ Some tests failed. Please check the logs."
+          fi

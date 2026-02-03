@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+
+# Test results
+allure-results/
+allure-report/
+screenshots/
+logs/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+.env.local
+.env.production
+
+# CI/CD artifacts
+.github/workflows/artifacts/
+ci-results/
+
+# Temporary files
+*.tmp
+*.temp
+*.log
+
+# Coverage reports
+coverage/
+*.lcov
+
+# Chrome/WebDriver
+chromedriver*
+geckodriver*
+*.exe

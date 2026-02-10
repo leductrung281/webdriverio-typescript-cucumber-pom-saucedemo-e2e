@@ -5,7 +5,7 @@ on:
     branches: [ main, develop, feat/* ]
   schedule:
     # Chạy tests mỗi tuần vào thứ 2 lúc 7:00 AM giờ Việt Nam (00:00 UTC)
-    - cron: '0 0 * * 1'
+    # - cron: '0 0 * * 1'
 
 env:
   NODE_VERSION: '18'
